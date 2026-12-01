@@ -51,6 +51,7 @@ import com.esyhonotdead.vk_edu_kotlin_hw2.ui.icons.home
 import com.esyhonotdead.vk_edu_kotlin_hw2.ui.icons.search
 import com.esyhonotdead.vk_edu_kotlin_hw2.ui.theme.Dimens
 import com.esyhonotdead.vk_edu_kotlin_hw2.ui.veiwmodels.GifViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val GIF_GRID_COLUMNS = 2
@@ -63,7 +64,8 @@ fun HomeScreen(
     val activeSearch by viewModel.activeSearch.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val snackBarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var snackbarJob by remember { mutableStateOf<Job?>(null) }
     var showSearchDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -76,7 +78,7 @@ fun HomeScreen(
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackBarHostState) { snackbarData ->
+            SnackbarHost(hostState = snackbarHostState) { snackbarData ->
                 Snackbar(
                     snackbarData = snackbarData,
                     shape = MaterialTheme.shapes.large,
@@ -97,10 +99,18 @@ fun HomeScreen(
             val showGrid = gifs.itemCount > 0 && (activeSearch == null || refresh is LoadState.NotLoading)
             when {
                 showGrid -> {
-                    MediaPaginationGrid(gifs, onGifClick = { index ->
-                        scope.launch {
-                            snackBarHostState.showSnackbar(
-                                message = resources.getString(R.string.gif_index, index + 1),
+                    MediaPaginationGrid(gifs, onGifClick = { index, title ->
+                        val displayTitle = title.ifBlank {
+                            resources.getString(R.string.gif_name_placeholder)
+                        }
+                        snackbarJob?.cancel()
+                        snackbarJob = scope.launch {
+                            snackbarHostState.showSnackbar(
+                                message = resources.getString(
+                                    R.string.gif_snackbar_message,
+                                    index + 1,
+                                    displayTitle
+                                ),
                                 duration = SnackbarDuration.Short,
                                 withDismissAction = true
                             )
@@ -144,7 +154,11 @@ fun HomeScreen(
 }
 
 @Composable
-fun MediaPaginationGrid(gifs: LazyPagingItems<GifModel>, modifier: Modifier = Modifier, onGifClick: (Int) -> Unit) {
+fun MediaPaginationGrid(
+    gifs: LazyPagingItems<GifModel>,
+    modifier: Modifier = Modifier,
+    onGifClick: (Int, String) -> Unit
+) {
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(GIF_GRID_COLUMNS),
         verticalItemSpacing = Dimens.sizeS,
@@ -165,7 +179,7 @@ fun MediaPaginationGrid(gifs: LazyPagingItems<GifModel>, modifier: Modifier = Mo
                 } else {
                     1f
                 }
-                GifCard(gif, image, aspectRatio, onClick = { onGifClick(index) })
+                GifCard(gif, image, aspectRatio, onClick = { onGifClick(index, gif.title) })
             }
         }
         if (gifs.loadState.append is LoadState.Loading) {

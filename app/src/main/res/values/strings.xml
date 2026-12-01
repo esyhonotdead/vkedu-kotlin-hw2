@@ -3,7 +3,6 @@
     <string name="gif_loading_error">Error loading gifs</string>
     <string name="retry">Retry</string>
     <string name="no_gifs">GIF not found</string>
-    <string name="gif_index">Gif index: %1$d</string>
     <string name="home_screen_app_bar_title">Giftrest</string>
     <string name="search">Search</string>
     <string name="search_gifs">Search GIFs</string>
@@ -15,4 +14,6 @@
     <string name="gif_rating_r">R</string>
     <string name="home">Home</string>
     <string name="cancel">Cancel</string>
+    <string name="gif_snackbar_message">GIF #%1$d — %2$s</string>
+    <string name="gif_name_placeholder">GIF Name Placeholder</string>
 </resources>
